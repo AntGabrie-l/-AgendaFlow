@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgendaFlow — Login</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body { background: none; }
+        .error-msg { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
+    </style>
+</head>
+<body>
+<div class="login-page">
+    <!-- Esquerda — Apresentação -->
+    <div class="login-left">
+        <div>
+            <div class="login-brand">
+                <div style="font-size: 56px; margin-bottom: 8px;">📅</div>
+                <h1>AgendaFlow</h1>
+                <p>Agendamento e Gestão Inteligente</p>
+            </div>
+            <div class="login-features">
+                <div class="login-feature">
+                    <div class="f-icon">🗓️</div>
+                    <p>Agenda visual com status por cores em tempo real</p>
+                </div>
+                <div class="login-feature">
+                    <div class="f-icon">🔔</div>
+                    <p>Lembretes automáticos por e-mail para seus clientes</p>
+                </div>
+                <div class="login-feature">
+                    <div class="f-icon">🔗</div>
+                    <p>Integração nativa com Google Agenda</p>
+                </div>
+                <div class="login-feature">
+                    <div class="f-icon">🏢</div>
+                    <p>Gestão de espaços e bloqueio de horários</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Direita — Formulário -->
+    <div class="login-right">
+        <div class="login-form-wrap">
+
+            <!-- Login -->
+            <div id="form-login">
+                <h2 class="login-form-title">Bem-vindo de volta</h2>
+                <p class="login-form-sub">Entre com suas credenciais para continuar</p>
+
+                <div class="form-group">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" id="login-email" class="form-control" placeholder="seu@email.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Senha</label>
+                    <input type="password" id="login-senha" class="form-control" placeholder="••••••••">
+                </div>
+                <p id="login-erro" class="error-msg">E-mail ou senha inválidos.</p>
+                <button id="btn-login" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:8px; padding:12px;">
+                    Entrar
+                </button>
+                <div class="login-toggle">
+                    Não tem conta? <a onclick="alternarForms()">Criar conta</a>
+                </div>
+            </div>
+
+            <!-- Registro -->
+            <div id="form-registro" style="display:none">
+                <h2 class="login-form-title">Criar conta</h2>
+                <p class="login-form-sub">Preencha os dados para se cadastrar</p>
+
+                <div class="form-group">
+                    <label class="form-label">Nome completo</label>
+                    <input type="text" id="reg-nome" class="form-control" placeholder="João Silva">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" id="reg-email" class="form-control" placeholder="seu@email.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Senha</label>
+                    <input type="password" id="reg-senha" class="form-control" placeholder="Mínimo 6 caracteres">
+                </div>
+                <p id="reg-erro" class="error-msg"></p>
+                <button id="btn-registro" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:8px; padding:12px;">
+                    Criar conta
+                </button>
+                <div class="login-toggle">
+                    Já tem conta? <a onclick="alternarForms()">Entrar</a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="js/api.js"></script>
+<script>
+    // Redirecionar se já logado
+    if (api.getToken()) window.location.href = 'dashboard.html';
+
+    function alternarForms() {
+        const l = document.getElementById('form-login');
+        const r = document.getElementById('form-registro');
+        l.style.display = l.style.display === 'none' ? '' : 'none';
+        r.style.display = r.style.display === 'none' ? '' : 'none';
+    }
+
+    // Login
+    document.getElementById('btn-login').addEventListener('click', async () => {
+        const email = document.getElementById('login-email').value.trim();
+        const senha = document.getElementById('login-senha').value;
+        const erroEl = document.getElementById('login-erro');
+        erroEl.style.display = 'none';
+
+        if (!email || !senha) { erroEl.textContent = 'Preencha todos os campos.'; erroEl.style.display = 'block'; return; }
+
+        try {
+            const data = await api.login(email, senha);
+            api.salvarSessao(data.token, data.usuario);
+            window.location.href = 'dashboard.html';
+        } catch (err) {
+            erroEl.textContent = err.message || 'Erro ao fazer login.';
+            erroEl.style.display = 'block';
+        }
+    });
+
+    // Registro
+    document.getElementById('btn-registro').addEventListener('click', async () => {
+        const nome  = document.getElementById('reg-nome').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const senha = document.getElementById('reg-senha').value;
+        const erroEl = document.getElementById('reg-erro');
+        erroEl.style.display = 'none';
+
+        if (!nome || !email || !senha) { erroEl.textContent = 'Preencha todos os campos.'; erroEl.style.display = 'block'; return; }
+        if (senha.length < 6) { erroEl.textContent = 'Senha deve ter no mínimo 6 caracteres.'; erroEl.style.display = 'block'; return; }
+
+        try {
+            await api.registrar(nome, email, senha);
+            toast('Conta criada com sucesso! Faça o login.', 'success');
+            alternarForms();
+        } catch (err) {
+            erroEl.textContent = err.message || 'Erro ao criar conta.';
+            erroEl.style.display = 'block';
+        }
+    });
+
+    // Enter para submit
+    ['login-email','login-senha'].forEach(id =>
+        document.getElementById(id).addEventListener('keydown', e => e.key === 'Enter' && document.getElementById('btn-login').click())
+    );
+</script>
+</body>
+</html>

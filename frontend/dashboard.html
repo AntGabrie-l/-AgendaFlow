@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgendaFlow — Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-layout">
+
+    <!-- ====== SIDEBAR ====== -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">📅</div>
+            <span>AgendaFlow</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section">Principal</div>
+            <button class="nav-item active" onclick="mostrarPagina('dashboard')">
+                <span class="icon">🏠</span><span>Dashboard</span>
+            </button>
+            <button class="nav-item" onclick="mostrarPagina('agenda')">
+                <span class="icon">📅</span><span>Agenda</span>
+            </button>
+            <button class="nav-item" onclick="mostrarPagina('agendamentos')">
+                <span class="icon">📋</span><span>Agendamentos</span>
+            </button>
+
+            <div class="nav-section">Cadastros</div>
+            <button class="nav-item" onclick="mostrarPagina('clientes')">
+                <span class="icon">👥</span><span>Clientes</span>
+            </button>
+            <button class="nav-item" onclick="mostrarPagina('espacos')">
+                <span class="icon">🏢</span><span>Espaços</span>
+            </button>
+
+            <div class="nav-section">Integrações</div>
+            <button class="nav-item" onclick="mostrarPagina('google')">
+                <span class="icon">🔗</span><span>Google Agenda</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-user">
+            <div class="avatar" id="user-avatar">?</div>
+            <div class="user-info">
+                <div class="user-name" id="user-name">Carregando...</div>
+                <div class="user-email" id="user-email"></div>
+            </div>
+            <button class="btn-logout" title="Sair" onclick="logout()">🚪</button>
+        </div>
+    </aside>
+
+    <!-- ====== MAIN ====== -->
+    <div class="main-content">
+        <div class="topbar">
+            <h1 id="page-title">Dashboard</h1>
+            <div class="topbar-actions">
+                <span id="google-status-badge"></span>
+                <button class="btn btn-primary" onclick="abrirModalNovoAgendamento()">
+                    ＋ Novo Agendamento
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: DASHBOARD ===== -->
+        <div id="page-dashboard" class="page-content">
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">📅</div>
+                    <div><div class="stat-value" id="stat-total">—</div><div class="stat-label">Total hoje</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✅</div>
+                    <div><div class="stat-value" id="stat-confirmados">—</div><div class="stat-label">Confirmados</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon yellow">⏳</div>
+                    <div><div class="stat-value" id="stat-pendentes">—</div><div class="stat-label">Pendentes</div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon red">❌</div>
+                    <div><div class="stat-value" id="stat-cancelados">—</div><div class="stat-label">Cancelados hoje</div></div>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 340px; gap:20px;">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Próximos Agendamentos</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr>
+                                <th>Título</th><th>Cliente</th><th>Início</th><th>Espaço</th><th>Status</th>
+                            </tr></thead>
+                            <tbody id="tabela-proximos"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Status Legenda</span>
+                    </div>
+                    <div id="legenda-status"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: AGENDA VISUAL ===== -->
+        <div id="page-agenda" class="page-content hidden">
+            <div id="calendar-container">
+                <div class="cal-header">
+                    <div class="cal-nav">
+                        <button class="btn btn-outline btn-sm" onclick="calendar.navAnterior()">‹</button>
+                        <button class="btn btn-outline btn-sm" onclick="calendar.hoje()">Hoje</button>
+                        <button class="btn btn-outline btn-sm" onclick="calendar.navProximo()">›</button>
+                    </div>
+                    <span class="cal-title" id="cal-title"></span>
+                    <div class="cal-view-btns">
+                        <button class="cal-view-btn active" onclick="calendar.setView('semana')">Semana</button>
+                        <button class="cal-view-btn" onclick="calendar.setView('mes')">Mês</button>
+                    </div>
+                </div>
+                <div id="cal-body"></div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: LISTA AGENDAMENTOS ===== -->
+        <div id="page-agendamentos" class="page-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Todos os Agendamentos</span>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <select id="filtro-status" class="form-control" style="width:160px" onchange="carregarAgendamentos()">
+                            <option value="">Todos os status</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalNovoAgendamento()">＋ Novo</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr>
+                            <th>Título</th><th>Cliente</th><th>Espaço</th>
+                            <th>Início</th><th>Fim</th><th>Status</th><th>Ações</th>
+                        </tr></thead>
+                        <tbody id="tabela-agendamentos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: CLIENTES ===== -->
+        <div id="page-clientes" class="page-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Clientes</span>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="search-box">
+                            <span class="icon">🔍</span>
+                            <input type="text" id="busca-cliente" class="form-control" placeholder="Buscar..." oninput="carregarClientes()">
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="abrirModalCliente()">＋ Novo</button>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>Ações</th></tr></thead>
+                        <tbody id="tabela-clientes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: ESPAÇOS ===== -->
+        <div id="page-espacos" class="page-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Espaços</span>
+                    <button class="btn btn-primary btn-sm" onclick="abrirModalEspaco()">＋ Novo</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Nome</th><th>Descrição</th><th>Capacidade</th><th>Ativo</th><th>Ações</th></tr></thead>
+                        <tbody id="tabela-espacos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINA: GOOGLE AGENDA ===== -->
+        <div id="page-google" class="page-content hidden">
+            <div class="card" style="max-width:600px">
+                <div class="card-header"><span class="card-title">🔗 Integração com Google Agenda</span></div>
+                <div id="google-content">
+                    <p style="color:var(--text-lt);margin-bottom:20px">
+                        Sincronize seus agendamentos diretamente com o Google Agenda.
+                        Após conectar, cada agendamento poderá ser sincronizado individualmente.
+                    </p>
+                    <div id="google-connect-area"></div>
+                    <div id="google-sync-info" style="margin-top:24px;display:none">
+                        <h3 style="margin-bottom:12px">Como sincronizar</h3>
+                        <ol style="padding-left:20px;color:var(--text-lt);line-height:2">
+                            <li>Vá para a página de <strong>Agendamentos</strong></li>
+                            <li>Clique em <strong>🔗 Google</strong> em qualquer agendamento</li>
+                            <li>O evento será criado/atualizado automaticamente no Google Agenda</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<!-- ====== MODAL: AGENDAMENTO ====== -->
+<div class="modal-overlay" id="modal-agendamento">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-ag-titulo">Novo Agendamento</span>
+            <button class="btn-icon" onclick="fecharModal('modal-agendamento')">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="ag-id">
+            <div class="form-group">
+                <label class="form-label">Título *</label>
+                <input type="text" id="ag-titulo" class="form-control" placeholder="Ex: Consulta inicial">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Data/Hora Início *</label>
+                    <input type="datetime-local" id="ag-inicio" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data/Hora Fim *</label>
+                    <input type="datetime-local" id="ag-fim" class="form-control">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Cliente</label>
+                    <select id="ag-cliente" class="form-control"><option value="">Selecionar cliente</option></select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Espaço</label>
+                    <select id="ag-espaco" class="form-control"><option value="">Selecionar espaço</option></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="ag-status" class="form-control"></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Descrição</label>
+                <textarea id="ag-descricao" class="form-control" rows="3" placeholder="Observações..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="fecharModal('modal-agendamento')">Cancelar</button>
+            <button class="btn btn-primary" onclick="salvarAgendamento()">💾 Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== MODAL: CLIENTE ====== -->
+<div class="modal-overlay" id="modal-cliente">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-cli-titulo">Novo Cliente</span>
+            <button class="btn-icon" onclick="fecharModal('modal-cliente')">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="cli-id">
+            <div class="form-group">
+                <label class="form-label">Nome *</label>
+                <input type="text" id="cli-nome" class="form-control" placeholder="Nome completo">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" id="cli-email" class="form-control" placeholder="cliente@email.com">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Telefone</label>
+                    <input type="text" id="cli-telefone" class="form-control" placeholder="(11) 99999-9999">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Observações</label>
+                <textarea id="cli-obs" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="fecharModal('modal-cliente')">Cancelar</button>
+            <button class="btn btn-primary" onclick="salvarCliente()">💾 Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ====== MODAL: ESPAÇO ====== -->
+<div class="modal-overlay" id="modal-espaco">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="modal-esp-titulo">Novo Espaço</span>
+            <button class="btn-icon" onclick="fecharModal('modal-espaco')">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="esp-id">
+            <div class="form-group">
+                <label class="form-label">Nome *</label>
+                <input type="text" id="esp-nome" class="form-control" placeholder="Ex: Sala 01">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Capacidade</label>
+                    <input type="number" id="esp-cap" class="form-control" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ativo</label>
+                    <select id="esp-ativo" class="form-control">
+                        <option value="1">Sim</option>
+                        <option value="0">Não</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Descrição</label>
+                <textarea id="esp-desc" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="fecharModal('modal-espaco')">Cancelar</button>
+            <button class="btn btn-primary" onclick="salvarEspaco()">💾 Salvar</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script src="js/api.js"></script>
+<script src="js/calendar.js"></script>
+<script>
+// ============================================================
+//  Verificar autenticação
+// ============================================================
+if (!api.getToken()) window.location.href = 'index.html';
+const usuario = api.getUser();
+if (usuario) {
+    document.getElementById('user-name').textContent = usuario.nome;
+    document.getElementById('user-email').textContent = usuario.email;
+    document.getElementById('user-avatar').textContent = usuario.nome[0].toUpperCase();
+}
+
+// Verificar parâmetros de callback do Google
+const params = new URLSearchParams(window.location.search);
+if (params.get('google') === 'conectado') { toast('Google Agenda conectado com sucesso!', 'success'); history.replaceState({}, '', 'dashboard.html'); }
+if (params.get('google') === 'erro')      { toast('Erro ao conectar Google Agenda.', 'error'); history.replaceState({}, '', 'dashboard.html'); }
+
+// ============================================================
+//  Navegação
+// ============================================================
+const PAGES = { dashboard: 'Dashboard', agenda: 'Agenda', agendamentos: 'Agendamentos',
+                clientes: 'Clientes', espacos: 'Espaços', google: 'Google Agenda' };
+
+function mostrarPagina(nome) {
+    Object.keys(PAGES).forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle('hidden', p !== nome);
+    });
+    document.querySelectorAll('.nav-item').forEach((el, i) => el.classList.remove('active'));
+    const navItems = document.querySelectorAll('.nav-item');
+    navItems.forEach(el => { if (el.getAttribute('onclick')?.includes(nome)) el.classList.add('active'); });
+    document.getElementById('page-title').textContent = PAGES[nome] || nome;
+
+    if (nome === 'dashboard')    carregarDashboard();
+    if (nome === 'agenda')       calendar.renderizar();
+    if (nome === 'agendamentos') carregarAgendamentos();
+    if (nome === 'clientes')     carregarClientes();
+    if (nome === 'espacos')      carregarEspacos();
+    if (nome === 'google')       carregarStatusGoogle();
+}
+
+// ============================================================
+//  Modais
+// ============================================================
+function abrirModal(id)  { document.getElementById(id).classList.add('open'); }
+function fecharModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m =>
+    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); })
+);
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+let statusList = [];
+
+async function carregarDashboard() {
+    try {
+        const hoje = new Date();
+        const inicio = new Date(hoje.setHours(0,0,0,0)).toISOString();
+        const fim    = new Date(hoje.setHours(23,59,59,999)).toISOString();
+        const [ags, status] = await Promise.all([
+            api.listarAgendamentos({ inicio, fim }),
+            api.listarStatus()
+        ]);
+        statusList = status;
+
+        document.getElementById('stat-total').textContent = ags.length;
+        document.getElementById('stat-confirmados').textContent = ags.filter(a => a.status_id === 2).length;
+        document.getElementById('stat-pendentes').textContent   = ags.filter(a => a.status_id === 3).length;
+        document.getElementById('stat-cancelados').textContent  = ags.filter(a => a.status_id === 4).length;
+
+        // Tabela próximos (todos)
+        const proximos = await api.listarAgendamentos();
+        const tbody = document.getElementById('tabela-proximos');
+        tbody.innerHTML = proximos.slice(0,10).map(a => `
+            <tr>
+                <td><strong>${a.titulo}</strong></td>
+                <td>${a.cliente_nome || '<span style="color:var(--gray-md)">—</span>'}</td>
+                <td>${formatarData(a.data_inicio)}</td>
+                <td>${a.espaco_nome || '<span style="color:var(--gray-md)">—</span>'}</td>
+                <td><span class="badge" style="color:${a.status_cor};background:${a.status_cor}22">${a.status_nome}</span></td>
+            </tr>
+        `).join('') || '<tr><td colspan="5" class="empty-state">Nenhum agendamento.</td></tr>';
+
+        // Legenda de status
+        const leg = document.getElementById('legenda-status');
+        leg.innerHTML = status.map(s => `
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray)">
+                <span style="width:12px;height:12px;border-radius:50%;background:${s.cor};flex-shrink:0"></span>
+                <span style="font-size:14px;font-weight:600">${s.nome}</span>
+                <span style="font-size:12px;color:var(--gray-dk);flex:1">${s.descricao || ''}</span>
+            </div>
+        `).join('');
+
+    } catch(e) { toast('Erro ao carregar dashboard: ' + e.message, 'error'); }
+}
+
+// ============================================================
+//  AGENDAMENTOS
+// ============================================================
+async function carregarAgendamentos() {
+    try {
+        const statusId = document.getElementById('filtro-status')?.value;
+        const params = {};
+        if (statusId) params.status_id = statusId;
+        const ags = await api.listarAgendamentos(params);
+
+        const tbody = document.getElementById('tabela-agendamentos');
+        tbody.innerHTML = ags.map(a => `
+            <tr>
+                <td><strong>${a.titulo}</strong></td>
+                <td>${a.cliente_nome || '—'}</td>
+                <td>${a.espaco_nome || '—'}</td>
+                <td>${formatarData(a.data_inicio)}</td>
+                <td>${formatarData(a.data_fim)}</td>
+                <td><span class="badge" style="color:${a.status_cor};background:${a.status_cor}22">${a.status_nome}</span></td>
+                <td>
+                    <div class="actions-col">
+                        <button class="btn-icon" title="Editar" onclick='editarAgendamento(${JSON.stringify(a)})'>✏️</button>
+                        <button class="btn-icon" title="Sincronizar Google" onclick="sincronizarGoogle(${a.id})">🔗</button>
+                        <button class="btn-icon" title="Excluir" onclick="excluirAgendamento(${a.id})">🗑️</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('') || `<tr><td colspan="7"><div class="empty-state"><p>Nenhum agendamento encontrado.</p></div></td></tr>`;
+
+        // Popular filtro de status (uma vez)
+        const filtro = document.getElementById('filtro-status');
+        if (filtro && filtro.options.length <= 1 && statusList.length) {
+            statusList.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id; opt.textContent = s.nome;
+                filtro.appendChild(opt);
+            });
+        }
+    } catch(e) { toast('Erro ao carregar agendamentos.', 'error'); }
+}
+
+async function abrirModalNovoAgendamento(dataInicio = null) {
+    await carregarSelectsModal();
+    document.getElementById('ag-id').value = '';
+    document.getElementById('ag-titulo').value = '';
+    document.getElementById('ag-inicio').value = dataInicio ? toDatetimeLocal(dataInicio) : '';
+    document.getElementById('ag-fim').value = '';
+    document.getElementById('ag-cliente').value = '';
+    document.getElementById('ag-espaco').value = '';
+    document.getElementById('ag-status').value = '1';
+    document.getElementById('ag-descricao').value = '';
+    document.getElementById('modal-ag-titulo').textContent = 'Novo Agendamento';
+    abrirModal('modal-agendamento');
+}
+
+async function editarAgendamento(a) {
+    await carregarSelectsModal();
+    document.getElementById('ag-id').value       = a.id;
+    document.getElementById('ag-titulo').value   = a.titulo;
+    document.getElementById('ag-inicio').value   = toDatetimeLocal(a.data_inicio);
+    document.getElementById('ag-fim').value      = toDatetimeLocal(a.data_fim);
+    document.getElementById('ag-cliente').value  = a.cliente_id || '';
+    document.getElementById('ag-espaco').value   = a.espaco_id || '';
+    document.getElementById('ag-status').value   = a.status_id;
+    document.getElementById('ag-descricao').value = a.descricao || '';
+    document.getElementById('modal-ag-titulo').textContent = 'Editar Agendamento';
+    abrirModal('modal-agendamento');
+}
+
+async function salvarAgendamento() {
+    const id      = document.getElementById('ag-id').value;
+    const dados   = {
+        titulo:      document.getElementById('ag-titulo').value.trim(),
+        data_inicio: document.getElementById('ag-inicio').value,
+        data_fim:    document.getElementById('ag-fim').value,
+        cliente_id:  document.getElementById('ag-cliente').value || null,
+        espaco_id:   document.getElementById('ag-espaco').value || null,
+        status_id:   parseInt(document.getElementById('ag-status').value) || 1,
+        descricao:   document.getElementById('ag-descricao').value.trim(),
+    };
+    if (!dados.titulo || !dados.data_inicio || !dados.data_fim) { toast('Preencha os campos obrigatórios.', 'warning'); return; }
+
+    try {
+        if (id) { await api.atualizarAgendamento(id, dados); toast('Agendamento atualizado!', 'success'); }
+        else    { await api.criarAgendamento(dados);          toast('Agendamento criado!',     'success'); }
+        fecharModal('modal-agendamento');
+        carregarAgendamentos();
+        calendar.renderizar();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+async function excluirAgendamento(id) {
+    if (!confirm('Excluir este agendamento?')) return;
+    try { await api.excluirAgendamento(id); toast('Excluído!', 'success'); carregarAgendamentos(); calendar.renderizar(); }
+    catch(e) { toast(e.message, 'error'); }
+}
+
+async function sincronizarGoogle(id) {
+    try {
+        await api.sincronizarGoogleEvento(id);
+        toast('Sincronizado com Google Agenda!', 'success');
+    } catch(e) { toast('Conecte o Google Agenda primeiro.', 'warning'); mostrarPagina('google'); }
+}
+
+async function carregarSelectsModal() {
+    if (!statusList.length) statusList = await api.listarStatus();
+    const [clientes, espacos] = await Promise.all([api.listarClientes(), api.listarEspacos()]);
+
+    const selCliente = document.getElementById('ag-cliente');
+    selCliente.innerHTML = '<option value="">Sem cliente</option>' +
+        clientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+
+    const selEspaco = document.getElementById('ag-espaco');
+    selEspaco.innerHTML = '<option value="">Sem espaço</option>' +
+        espacos.map(e => `<option value="${e.id}">${e.nome}</option>`).join('');
+
+    const selStatus = document.getElementById('ag-status');
+    selStatus.innerHTML = statusList.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+}
+
+// ============================================================
+//  CLIENTES
+// ============================================================
+async function carregarClientes() {
+    const busca = document.getElementById('busca-cliente')?.value || '';
+    try {
+        const clientes = await api.listarClientes(busca);
+        const tbody = document.getElementById('tabela-clientes');
+        tbody.innerHTML = clientes.map(c => `
+            <tr>
+                <td><strong>${c.nome}</strong></td>
+                <td>${c.email || '—'}</td>
+                <td>${c.telefone || '—'}</td>
+                <td><div class="actions-col">
+                    <button class="btn-icon" onclick='editarCliente(${JSON.stringify(c)})'>✏️</button>
+                    <button class="btn-icon" onclick="excluirCliente(${c.id})">🗑️</button>
+                </div></td>
+            </tr>
+        `).join('') || '<tr><td colspan="4"><div class="empty-state"><p>Nenhum cliente cadastrado.</p></div></td></tr>';
+    } catch(e) { toast('Erro ao carregar clientes.', 'error'); }
+}
+
+function abrirModalCliente() {
+    document.getElementById('cli-id').value = '';
+    document.getElementById('cli-nome').value = '';
+    document.getElementById('cli-email').value = '';
+    document.getElementById('cli-telefone').value = '';
+    document.getElementById('cli-obs').value = '';
+    document.getElementById('modal-cli-titulo').textContent = 'Novo Cliente';
+    abrirModal('modal-cliente');
+}
+
+function editarCliente(c) {
+    document.getElementById('cli-id').value       = c.id;
+    document.getElementById('cli-nome').value     = c.nome;
+    document.getElementById('cli-email').value    = c.email || '';
+    document.getElementById('cli-telefone').value = c.telefone || '';
+    document.getElementById('cli-obs').value      = c.observacoes || '';
+    document.getElementById('modal-cli-titulo').textContent = 'Editar Cliente';
+    abrirModal('modal-cliente');
+}
+
+async function salvarCliente() {
+    const id = document.getElementById('cli-id').value;
+    const dados = {
+        nome:        document.getElementById('cli-nome').value.trim(),
+        email:       document.getElementById('cli-email').value.trim(),
+        telefone:    document.getElementById('cli-telefone').value.trim(),
+        observacoes: document.getElementById('cli-obs').value.trim(),
+    };
+    if (!dados.nome) { toast('Nome é obrigatório.', 'warning'); return; }
+    try {
+        if (id) { await api.atualizarCliente(id, dados); toast('Cliente atualizado!', 'success'); }
+        else    { await api.criarCliente(dados);          toast('Cliente criado!', 'success'); }
+        fecharModal('modal-cliente');
+        carregarClientes();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+async function excluirCliente(id) {
+    if (!confirm('Excluir este cliente?')) return;
+    try { await api.excluirCliente(id); toast('Excluído!', 'success'); carregarClientes(); }
+    catch(e) { toast(e.message, 'error'); }
+}
+
+// ============================================================
+//  ESPAÇOS
+// ============================================================
+async function carregarEspacos() {
+    try {
+        const espacos = await api.listarEspacos();
+        const tbody = document.getElementById('tabela-espacos');
+        tbody.innerHTML = espacos.map(e => `
+            <tr>
+                <td><strong>${e.nome}</strong></td>
+                <td>${e.descricao || '—'}</td>
+                <td>${e.capacidade}</td>
+                <td><span class="badge" style="color:${e.ativo ? 'var(--green)' : 'var(--red)'};background:${e.ativo ? 'var(--green-lt)' : 'var(--red-lt)'}">${e.ativo ? 'Sim' : 'Não'}</span></td>
+                <td><div class="actions-col">
+                    <button class="btn-icon" onclick='editarEspaco(${JSON.stringify(e)})'>✏️</button>
+                    <button class="btn-icon" onclick="excluirEspaco(${e.id})">🗑️</button>
+                </div></td>
+            </tr>
+        `).join('') || '<tr><td colspan="5"><div class="empty-state"><p>Nenhum espaço cadastrado.</p></div></td></tr>';
+    } catch(e) { toast('Erro ao carregar espaços.', 'error'); }
+}
+
+function abrirModalEspaco() {
+    document.getElementById('esp-id').value   = '';
+    document.getElementById('esp-nome').value = '';
+    document.getElementById('esp-cap').value  = '1';
+    document.getElementById('esp-ativo').value = '1';
+    document.getElementById('esp-desc').value = '';
+    document.getElementById('modal-esp-titulo').textContent = 'Novo Espaço';
+    abrirModal('modal-espaco');
+}
+
+function editarEspaco(e) {
+    document.getElementById('esp-id').value    = e.id;
+    document.getElementById('esp-nome').value  = e.nome;
+    document.getElementById('esp-cap').value   = e.capacidade;
+    document.getElementById('esp-ativo').value = e.ativo ? '1' : '0';
+    document.getElementById('esp-desc').value  = e.descricao || '';
+    document.getElementById('modal-esp-titulo').textContent = 'Editar Espaço';
+    abrirModal('modal-espaco');
+}
+
+async function salvarEspaco() {
+    const id = document.getElementById('esp-id').value;
+    const dados = {
+        nome:       document.getElementById('esp-nome').value.trim(),
+        capacidade: parseInt(document.getElementById('esp-cap').value) || 1,
+        ativo:      document.getElementById('esp-ativo').value === '1',
+        descricao:  document.getElementById('esp-desc').value.trim(),
+    };
+    if (!dados.nome) { toast('Nome é obrigatório.', 'warning'); return; }
+    try {
+        if (id) { await api.atualizarEspaco(id, dados); toast('Espaço atualizado!', 'success'); }
+        else    { await api.criarEspaco(dados);          toast('Espaço criado!',     'success'); }
+        fecharModal('modal-espaco');
+        carregarEspacos();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+async function excluirEspaco(id) {
+    if (!confirm('Excluir este espaço?')) return;
+    try { await api.excluirEspaco(id); toast('Excluído!', 'success'); carregarEspacos(); }
+    catch(e) { toast(e.message, 'error'); }
+}
+
+// ============================================================
+//  GOOGLE AGENDA
+// ============================================================
+async function carregarStatusGoogle() {
+    try {
+        const { conectado } = await api.statusGoogle();
+        const area = document.getElementById('google-connect-area');
+        const info = document.getElementById('google-sync-info');
+
+        if (conectado) {
+            area.innerHTML = `
+                <div class="google-badge connected">
+                    <span>✅</span> Google Agenda conectado
+                </div>
+            `;
+            info.style.display = 'block';
+            document.getElementById('google-status-badge').innerHTML =
+                `<span class="badge" style="color:var(--green);background:var(--green-lt)">🔗 Google conectado</span>`;
+        } else {
+            area.innerHTML = `
+                <p style="margin-bottom:16px;color:var(--text-lt)">
+                    Clique abaixo para autorizar o acesso ao seu Google Agenda.
+                </p>
+                <button class="google-badge" onclick="conectarGoogle()">
+                    <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    Conectar Google Agenda
+                </button>
+            `;
+        }
+    } catch(e) { toast('Erro ao verificar status do Google.', 'error'); }
+}
+
+async function conectarGoogle() {
+    try {
+        const { url } = await api.iniciarOAuthGoogle();
+        window.location.href = url;
+    } catch(e) { toast('Erro ao iniciar autenticação.', 'error'); }
+}
+
+function logout() {
+    if (confirm('Deseja sair?')) { api.limparSessao(); window.location.href = 'index.html'; }
+}
+
+// ============================================================
+//  Inicializar
+// ============================================================
+(async () => {
+    statusList = await api.listarStatus().catch(() => []);
+    carregarDashboard();
+})();
+</script>
+</body>
+</html>
